@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StylePilot AI — Visual Library &amp; Style Lab</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#0c0e14" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">SP</div>
+        <div>
+          <div class="brand-title">StylePilot AI</div>
+          <div class="brand-sub">Android Tablet PWA</div>
+        </div>
+      </div>
+
+      <button class="nav-btn active" data-view="library">
+        <span>Visual Library</span>
+        <span class="nav-count" id="count-library">0</span>
+      </button>
+      <button class="nav-btn" data-view="profiles">
+        <span>Style Profiles</span>
+        <span class="nav-count" id="count-profiles">0</span>
+      </button>
+      <button class="nav-btn" data-view="mixer">
+        <span>Style Mixer</span>
+        <span class="nav-count">13×</span>
+      </button>
+      <button class="nav-btn" data-view="vault">
+        <span>Prompt Vault</span>
+        <span class="nav-count" id="count-vault">0</span>
+      </button>
+      <button class="nav-btn" data-view="queue">
+        <span>Testing Queue</span>
+        <span class="nav-count" id="count-queue">0</span>
+      </button>
+      <button class="nav-btn" data-view="winners">
+        <span>Results &amp; Winners</span>
+        <span class="nav-count" id="count-results">0</span>
+      </button>
+
+      <div class="sidebar-footer">
+        <div style="font-size:13px;color:var(--text-muted);" id="storage-info">Storage: calculating...</div>
+        <button class="btn btn-sm" id="btn-open-gemini">Gemini Boost (Optional)</button>
+        <button class="btn btn-sm" id="btn-open-drive-sync">Google Drive Sync</button>
+        <button class="btn btn-sm" id="btn-open-backup">Backup / Restore</button>
+        <button class="btn btn-sm btn-primary" id="btn-open-sidepanel">13-Card Queue</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <!-- VISUAL LIBRARY VIEW -->
+      <section id="view-library" class="view">
+        <div class="page-header">
+          <div>
+            <h1>Unified Visual Library</h1>
+            <p>All your Explore Likes, Organize Likes, Styles, Moodboards, and Personalizations in one visual gallery.</p>
+          </div>
+          <div class="row" style="flex-wrap:wrap;">
+            <select id="import-target-bucket" class="select" style="width:210px;" title="Destination for imported files">
+              <option value="organize_like">Import to: Organize Likes</option>
+              <option value="explore_like">Import to: Explore Likes</option>
+              <option value="explore_style">Import to: Explore Styles</option>
+              <option value="created_style">Import to: Created Styles</option>
+              <option value="moodboard">Import to: Moodboards</option>
+              <option value="personalization">Import to: Personalizations</option>
+            </select>
+            <button class="btn" id="btn-scan-tabs">Scan Open Tabs</button>
+            <button class="btn" id="btn-add-asset">+ Add Code / Board</button>
+            <label class="btn btn-primary" for="file-import-input" style="cursor:pointer;">+ Import Images / ZIP</label>
+            <input type="file" id="file-import-input" accept="image/*,.zip,application/zip" multiple class="hidden" />
+          </div>
+        </div>
+
+        <div id="inbox-banner" class="card hidden" style="margin-bottom:16px;border-color:var(--pale-lavender);">
+          <div class="row-between">
+            <div>
+              <strong>Quick Capture Inbox</strong>
+              <span style="color:var(--text-muted);font-size:14px;" id="inbox-banner-count"></span>
+            </div>
+            <button class="btn btn-sm" id="btn-clear-captures">Clear Inbox</button>
+          </div>
+          <div id="inbox-banner-items" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;"></div>
+        </div>
+
+        <div id="dropzone" class="dropzone" style="margin-bottom:16px;">
+          Drop Midjourney PNG/JPG/WebP files or a Midjourney Organize <strong>.zip</strong> batch here to auto-extract prompts, --sref, --p, Job IDs, and 5-color swatches.
+        </div>
+
+        <div class="pill-bar" id="library-type-pills">
+          <button class="pill active" data-type="all">All</button>
+          <button class="pill" data-type="organize_like">Organize Likes</button>
+          <button class="pill" data-type="explore_like">Explore Likes</button>
+          <button class="pill" data-type="explore_style">Explore Styles</button>
+          <button class="pill" data-type="created_style">Created Styles</button>
+          <button class="pill" data-type="moodboard">Moodboards</button>
+          <button class="pill" data-type="personalization">Personalizations (--p)</button>
+        </div>
+
+        <div class="row-between" style="flex-wrap:wrap;margin-bottom:16px;">
+          <div class="row" style="flex-wrap:wrap;">
+            <input type="search" id="library-search" class="input" placeholder="Search title, code, tag, prompt..." style="width:240px;" />
+            <select id="library-category-filter" class="select" style="width:170px;">
+              <option value="">All Categories</option>
+            </select>
+            <select id="library-color-filter" class="select" style="width:160px;">
+              <option value="">All Colors</option>
+              <option value="Warm">Warm</option>
+              <option value="Cool">Cool</option>
+              <option value="Dark/Moody">Dark / Moody</option>
+              <option value="Pastel/Light">Pastel / Light</option>
+              <option value="Neutral">Neutral</option>
+            </select>
+            <select id="library-min-rating" class="select" style="width:140px;">
+              <option value="0">All Ratings</option>
+              <option value="4">4★ &amp; up</option>
+              <option value="5">5★ only</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="batch-bar" class="card hidden" style="margin-bottom:16px;border-color:var(--pale-rose);">
+          <div class="row-between" style="flex-wrap:wrap;">
+            <strong id="batch-count">0 selected</strong>
+            <div class="row" style="flex-wrap:wrap;">
+              <input id="batch-cat-input" class="input" placeholder="Category (e.g. Gothic)" style="width:180px;" />
+              <button class="btn btn-sm" id="btn-batch-cat">Add Category</button>
+              <input id="batch-tag-input" class="input" placeholder="Tag (e.g. candlelit)" style="width:170px;" />
+              <button class="btn btn-sm" id="btn-batch-tag">Add Tag</button>
+              <button class="btn btn-sm" id="btn-batch-compare">Compare 2</button>
+              <button class="btn btn-sm btn-primary" id="btn-batch-mixer">Send to Mixer</button>
+              <button class="btn btn-sm" id="btn-batch-clear">Clear</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="library-grid" class="grid-gallery"></div>
+      </section>
+
+      <!-- STYLE PROFILES VIEW -->
+      <section id="view-profiles" class="view hidden">
+        <div class="page-header">
+          <div>
+            <h1>Saved Style Profiles</h1>
+            <p>Reusable 1-click recipes bundling your --p, --sref, Moodboards, categories, visual traits, and default flags.</p>
+          </div>
+          <button class="btn btn-primary" id="btn-new-profile">+ New Style Profile</button>
+        </div>
+        <div id="profiles-grid" class="grid-gallery"></div>
+      </section>
+
+      <!-- STYLE MIXER VIEW -->
+      <section id="view-mixer" class="view hidden">
+        <div class="page-header">
+          <div>
+            <h1>Style Mixer &amp; Laboratory</h1>
+            <p>Generate 13 different style combinations, 13 subjects in one locked style, or 13 parameter sweeps—standalone, no AI required.</p>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="card form-grid">
+            <div>
+              <label class="label" for="mix-mode">Mixer Mode</label>
+              <select id="mix-mode" class="select">
+                <option value="different_styles">13 Different Style Combinations</option>
+                <option value="same_style_subjects">13 of Same Style (Multi-Subject Pack)</option>
+                <option value="same_style_sweep">13 of Same Style (Parameter Sweep)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="label" for="mix-profile-select">Load Saved Style Profile (optional)</label>
+              <select id="mix-profile-select" class="select">
+                <option value="">-- None (use checked assets below) --</option>
+              </select>
+            </div>
+
+            <div id="mix-single-subject-wrap">
+              <label class="label" for="mix-subject">Subject / Product Idea</label>
+              <input id="mix-subject" class="input" placeholder="e.g. gothic raven perched on antique lantern" />
+            </div>
+
+            <div id="mix-multi-subject-wrap" class="hidden">
+              <label class="label" for="mix-subjects-multi">13 Subjects (one per line)</label>
+              <textarea id="mix-subjects-multi" class="textarea" rows="6" placeholder="black cat with witch hat&#10;antique brass lantern&#10;gothic rose bouquet&#10;..."></textarea>
+            </div>
+
+            <div>
+              <label class="label">Categories (multi-select combo)</label>
+              <div id="mix-category-chips" class="pill-bar" style="margin-bottom:8px;"></div>
+              <div class="row">
+                <input id="mix-custom-category" class="input" placeholder="Add custom category..." />
+                <button type="button" class="btn btn-sm" id="btn-add-custom-cat">Add</button>
+              </div>
+            </div>
+
+            <div class="row">
+              <div style="flex:1;">
+                <label class="label" for="mix-lighting">Lighting</label>
+                <input id="mix-lighting" list="dl-lighting" class="input" placeholder="e.g. candlelit" />
+              </div>
+              <div style="flex:1;">
+                <label class="label" for="mix-palette">Color Palette</label>
+                <input id="mix-palette" list="dl-palette" class="input" placeholder="e.g. obsidian & crimson" />
+              </div>
+            </div>
+
+            <div class="row">
+              <div style="flex:1;">
+                <label class="label" for="mix-mood">Mood</label>
+                <input id="mix-mood" list="dl-mood" class="input" placeholder="e.g. eerie & atmospheric" />
+              </div>
+              <div style="flex:1;">
+                <label class="label" for="mix-medium">Medium / Texture</label>
+                <input id="mix-medium" list="dl-medium" class="input" placeholder="e.g. watercolor & ink" />
+              </div>
+            </div>
+
+            <div>
+              <label class="label" for="mix-composition">Composition / Framing</label>
+              <input id="mix-composition" list="dl-composition" class="input" placeholder="e.g. centered isolated on pure white background" />
+            </div>
+
+            <div class="row">
+              <div style="flex:1;">
+                <label class="label" for="mix-neg-preset">Exclusion (--no) Preset</label>
+                <select id="mix-neg-preset" class="select">
+                  <option value="clipart">PNG Clipart Clean-Edge</option>
+                  <option value="wallart">Wall Art (No Mockup/Frame)</option>
+                  <option value="sticker">Die-Cut Sticker</option>
+                  <option value="none">None</option>
+                </select>
+              </div>
+              <div style="width:110px;">
+                <label class="label" for="mix-ar">Aspect (--ar)</label>
+                <input id="mix-ar" class="input" placeholder="1:1" value="1:1" />
+              </div>
+            </div>
+
+            <div>
+              <label class="label" for="mix-no-terms">Custom --no Exclusions</label>
+              <input id="mix-no-terms" class="input" value="text, watermark, signature, mockup, frame, drop shadow, clutter" />
+            </div>
+
+            <div class="row">
+              <div style="flex:1;">
+                <label class="label" for="mix-version">Model (--v)</label>
+                <input id="mix-version" class="input mono" value="6.1" />
+              </div>
+              <div style="flex:1;">
+                <label class="label" for="mix-sv">Style Ver (--sv)</label>
+                <input id="mix-sv" class="input mono" placeholder="optional" />
+              </div>
+              <div style="flex:1;">
+                <label class="label" for="mix-seed">Seed (--seed)</label>
+                <input id="mix-seed" class="input mono" placeholder="optional" />
+              </div>
+              <div style="width:90px;">
+                <label class="label" for="mix-count">Count</label>
+                <input id="mix-count" class="input" type="number" min="1" max="40" value="13" />
+              </div>
+            </div>
+
+            <div class="row">
+              <label class="row" style="cursor:pointer;"><input type="checkbox" id="mix-raw" /> <span>--raw</span></label>
+              <label class="row" style="cursor:pointer;"><input type="checkbox" id="mix-draft" /> <span>--draft (V7)</span></label>
+            </div>
+
+            <div>
+              <label class="label">Select Library Assets to Mix</label>
+              <div id="mix-asset-picker" style="max-height:240px;overflow-y:auto;display:grid;gap:6px;"></div>
+            </div>
+
+            <button class="btn btn-primary" id="btn-generate-mix">Generate Prompt Batch</button>
+          </div>
+
+          <div class="card">
+            <div class="row-between" style="flex-wrap:wrap;margin-bottom:14px;">
+              <div>
+                <strong id="mix-results-title">Generated Prompts</strong>
+                <div style="font-size:14px;color:var(--text-muted);">Edit inline, save as a Profile, or send to your 13-card Side Panel.</div>
+              </div>
+              <div class="row" style="flex-wrap:wrap;">
+                <input id="mix-set-name" class="input" placeholder="Set Name (e.g. Gothic Clipart 01)" style="width:220px;" />
+                <button class="btn" id="btn-save-profile-from-mix">Save as Profile</button>
+                <button class="btn" id="btn-save-vault">Save to Vault</button>
+                <button class="btn btn-primary" id="btn-save-queue">Save &amp; Queue</button>
+              </div>
+            </div>
+            <div id="mix-results-list" style="display:grid;gap:12px;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PROMPT VAULT VIEW -->
+      <section id="view-vault" class="view hidden">
+        <div class="page-header">
+          <div>
+            <h1>Prompt Vault</h1>
+            <p>Unlimited named prompt collections. Queue sets, repeat 13, or quick-paste 13 raw prompts directly.</p>
+          </div>
+          <div class="row">
+            <input type="search" id="vault-search" class="input" placeholder="Search collections..." style="width:220px;" />
+            <button class="btn" id="btn-open-quickpaste">+ Quick-Paste Prompts</button>
+            <button class="btn btn-primary" id="btn-queue-selected">Queue Selected</button>
+          </div>
+        </div>
+        <div id="vault-list" style="display:grid;gap:12px;"></div>
+      </section>
+
+      <!-- TESTING QUEUE VIEW -->
+      <section id="view-queue" class="view hidden">
+        <div class="page-header">
+          <div>
+            <h1>Testing Queue</h1>
+            <p>Synced live with the 13-card Drag-and-Drop Side Panel.</p>
+          </div>
+          <div class="row">
+            <label class="row" style="cursor:pointer;"><input type="checkbox" id="tablet-autoload-next" /><span>Auto-load next</span></label>
+            <button class="btn" id="btn-queue-repeat-13">+13 Repeat</button>
+            <button class="btn btn-danger" id="btn-clear-queue">Clear Queue</button>
+          </div>
+        </div>
+        <div id="queue-summary" class="card" style="margin-bottom:14px;"></div>
+        <div id="queue-items-list" style="display:grid;gap:10px;"></div>
+      </section>
+
+      <!-- RESULTS & WINNERS VIEW -->
+      <section id="view-winners" class="view hidden">
+        <div class="page-header">
+          <div>
+            <h1>Results &amp; Winning Styles</h1>
+            <p>Log Midjourney outputs, score 1–5, and track proven win rates with sample denominators.</p>
+          </div>
+          <div class="row">
+            <label class="row" style="cursor:pointer;">
+              <input type="checkbox" id="winners-blind-mode" />
+              <span>Blind Mode (hide codes)</span>
+            </label>
+            <button class="btn btn-primary" id="btn-log-result">+ Log Result</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:18px;">
+          <h3 style="margin:0 0 10px;font-size:18px;">Winning Styles Leaderboard</h3>
+          <div id="winners-leaderboard"></div>
+        </div>
+
+        <h3 style="margin:0 0 12px;font-size:18px;">Logged Results</h3>
+        <div id="results-grid" class="grid-gallery"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- DATALISTS FOR STRUCTURED TRAIT CONTROLS -->
+  <datalist id="dl-lighting"></datalist>
+  <datalist id="dl-palette"></datalist>
+  <datalist id="dl-mood"></datalist>
+  <datalist id="dl-medium"></datalist>
+  <datalist id="dl-composition"></datalist>
+
+  <!-- ASSET MODAL -->
+  <div id="modal-asset" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="row-between" style="margin-bottom:14px;">
+        <h2 style="margin:0;font-size:20px;" id="modal-asset-title">Add / Edit Asset</h2>
+        <button class="btn btn-sm" id="btn-close-asset-modal">✕</button>
+      </div>
+      <form id="form-asset" class="form-grid">
+        <input type="hidden" id="asset-id" />
+        <input type="hidden" id="asset-blob-ids" />
+        <div class="row">
+          <div style="flex:1;">
+            <label class="label" for="asset-type">Source Bucket</label>
+            <select id="asset-type" class="select">
+              <option value="organize_like">Organize Likes (My Creations)</option>
+              <option value="explore_like">Explore Likes</option>
+              <option value="explore_style">Explore Styles (--sref)</option>
+              <option value="created_style">Created Styles (--sref)</option>
+              <option value="moodboard">Moodboard</option>
+              <option value="personalization">Personalization (--p)</option>
+            </select>
+          </div>
+          <div style="flex:1;">
+            <label class="label" for="asset-rating">Rating (1–5)</label>
+            <select id="asset-rating" class="select">
+              <option value="5">★★★★★ (5)</option>
+              <option value="4">★★★★☆ (4)</option>
+              <option value="3" selected>★★★☆☆ (3)</option>
+              <option value="2">★★☆☆☆ (2)</option>
+              <option value="1">★☆☆☆☆ (1)</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="label" for="asset-title">Title</label>
+          <input id="asset-title" class="input" required placeholder="e.g. Gothic Candlelit Watercolor" />
+        </div>
+        <div class="row">
+          <div style="flex:1;">
+            <label class="label" for="asset-pcode">Personalization (--p)</label>
+            <input id="asset-pcode" class="input mono" placeholder="e.g. abc123xyz" />
+          </div>
+          <div style="flex:1;">
+            <label class="label" for="asset-sref">Style Reference (--sref)</label>
+            <input id="asset-sref" class="input mono" placeholder="e.g. 1234567890" />
+          </div>
+        </div>
+        <div>
+          <label class="label" for="asset-samples-file">Attach up to 4 Sample Images (for 2×2 Collage)</label>
+          <input type="file" id="asset-samples-file" accept="image/*" multiple class="input" />
+        </div>
+        <div>
+          <label class="label" for="asset-categories">Categories (comma-separated)</label>
+          <input id="asset-categories" class="input" placeholder="Gothic, Botanical, PNG Clipart" />
+        </div>
+        <div>
+          <label class="label" for="asset-tags">Tags (comma-separated)</label>
+          <input id="asset-tags" class="input" placeholder="watercolor, candlelit, isolated" />
+        </div>
+        <div>
+          <label class="label" for="asset-prompt">Prompt / Notes</label>
+          <textarea id="asset-prompt" class="textarea mono" placeholder="Observed or entered prompt..."></textarea>
+        </div>
+        <div>
+          <label class="label" for="asset-source">Source URL (optional)</label>
+          <input id="asset-source" class="input" placeholder="https://www.midjourney.com/..." />
+        </div>
+        <div id="asset-provenance-box" style="font-size:13px;color:var(--text-muted);"></div>
+        <div class="row-between" style="margin-top:8px;">
+          <button type="button" class="btn btn-danger hidden" id="btn-delete-asset">Delete</button>
+          <div class="row" style="margin-left:auto;">
+            <button type="button" class="btn" id="btn-cancel-asset">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save Asset</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- PROFILE MODAL -->
+  <div id="modal-profile" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="row-between" style="margin-bottom:14px;">
+        <h2 style="margin:0;font-size:20px;">Save Style Profile</h2>
+        <button class="btn btn-sm" id="btn-close-profile-modal">✕</button>
+      </div>
+      <form id="form-profile" class="form-grid">
+        <input type="hidden" id="prof-id" />
+        <div>
+          <label class="label" for="prof-name">Profile Name</label>
+          <input id="prof-name" class="input" required placeholder="e.g. Gothic Watercolor Clipart" />
+        </div>
+        <div class="row">
+          <div style="flex:1;">
+            <label class="label" for="prof-sref">--sref Code(s)</label>
+            <input id="prof-sref" class="input mono" />
+          </div>
+          <div style="flex:1;">
+            <label class="label" for="prof-p">--p Code(s)</label>
+            <input id="prof-p" class="input mono" />
+          </div>
+          <div style="width:90px;">
+            <label class="label" for="prof-sw">--sw</label>
+            <input id="prof-sw" class="input mono" placeholder="150" />
+          </div>
+        </div>
+        <div class="row">
+          <div style="flex:1;">
+            <label class="label" for="prof-categories">Categories (comma-separated)</label>
+            <input id="prof-categories" class="input" placeholder="Gothic, PNG Clipart" />
+          </div>
+          <div style="width:100px;">
+            <label class="label" for="prof-ar">--ar</label>
+            <input id="prof-ar" class="input mono" placeholder="1:1" />
+          </div>
+        </div>
+        <div class="row">
+          <div style="flex:1;">
+            <label class="label" for="prof-lighting">Lighting</label>
+            <input id="prof-lighting" class="input" />
+          </div>
+          <div style="flex:1;">
+            <label class="label" for="prof-palette">Color Palette</label>
+            <input id="prof-palette" class="input" />
+          </div>
+        </div>
+        <div class="row">
+          <div style="flex:1;">
+            <label class="label" for="prof-mood">Mood</label>
+            <input id="prof-mood" class="input" />
+          </div>
+          <div style="flex:1;">
+            <label class="label" for="prof-medium">Medium</label>
+            <input id="prof-medium" class="input" />
+          </div>
+        </div>
+        <div>
+          <label class="label" for="prof-composition">Composition</label>
+          <input id="prof-composition" class="input" />
+        </div>
+        <div>
+          <label class="label" for="prof-no">Default --no Exclusions</label>
+          <input id="prof-no" class="input" />
+        </div>
+        <div class="row" style="justify-content:flex-end;">
+          <button type="submit" class="btn btn-primary">Save Profile</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- QUICK-PASTE BULK MODAL -->
+  <div id="modal-quickpaste" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="row-between" style="margin-bottom:14px;">
+        <h2 style="margin:0;font-size:20px;">Quick-Paste Prompts</h2>
+        <button class="btn btn-sm" id="btn-close-quickpaste">✕</button>
+      </div>
+      <form id="form-quickpaste" class="form-grid">
+        <div>
+          <label class="label" for="qp-name">Collection Name</label>
+          <input id="qp-name" class="input" required placeholder="e.g. Gothic Batch 02" />
+        </div>
+        <div>
+          <label class="label" for="qp-lines">Paste Prompts (one per line, e.g. 13 lines)</label>
+          <textarea id="qp-lines" class="textarea mono" rows="10" required placeholder="prompt 1 --ar 1:1 --v 6.1&#10;prompt 2 --ar 1:1 --v 6.1"></textarea>
+        </div>
+        <div class="row" style="justify-content:flex-end;">
+          <button type="button" class="btn" id="btn-qp-save-only">Save to Vault</button>
+          <button type="submit" class="btn btn-primary">Save &amp; Start Queue</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- RESULT MODAL -->
+  <div id="modal-result" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="row-between" style="margin-bottom:14px;">
+        <h2 style="margin:0;font-size:20px;">Log Generated Result</h2>
+        <button class="btn btn-sm" id="btn-close-result-modal">✕</button>
+      </div>
+      <form id="form-result" class="form-grid">
+        <div>
+          <label class="label" for="res-image-file">Result Image (optional)</label>
+          <input type="file" id="res-image-file" accept="image/*" class="input" />
+        </div>
+        <div>
+          <label class="label" for="res-queue-item">Link to Queued Prompt</label>
+          <select id="res-queue-item" class="select"></select>
+        </div>
+        <div class="row">
+          <div style="flex:1;"><label class="label" for="res-aesthetic">Aesthetic (1–5)</label><input id="res-aesthetic" type="number" min="1" max="5" value="4" class="input" /></div>
+          <div style="flex:1;"><label class="label" for="res-adherence">Adherence (1–5)</label><input id="res-adherence" type="number" min="1" max="5" value="4" class="input" /></div>
+          <div style="flex:1;"><label class="label" for="res-product">Product Ready (1–5)</label><input id="res-product" type="number" min="1" max="5" value="4" class="input" /></div>
+          <div style="flex:1;"><label class="label" for="res-repeat">Repeatable (1–5)</label><input id="res-repeat" type="number" min="1" max="5" value="4" class="input" /></div>
+        </div>
+        <div>
+          <label class="label">Product-Readiness Quick Tags</label>
+          <div class="row" style="flex-wrap:wrap;" id="res-readiness-chips">
+            <label class="pill"><input type="checkbox" value="Clean Isolation" /> Clean Isolation</label>
+            <label class="pill"><input type="checkbox" value="Great Palette" /> Great Palette</label>
+            <label class="pill"><input type="checkbox" value="Busy Background" /> Busy Background</label>
+            <label class="pill"><input type="checkbox" value="Artifacting" /> Artifacting</label>
+          </div>
+        </div>
+        <label class="row" style="cursor:pointer;">
+          <input type="checkbox" id="res-keep" checked />
+          <span>Keep as Usable / Winning Result</span>
+        </label>
+        <div>
+          <label class="label" for="res-notes">Notes / Rejection Reason</label>
+          <textarea id="res-notes" class="textarea" placeholder="What worked or failed?"></textarea>
+        </div>
+        <div class="row" style="justify-content:flex-end;">
+          <button type="submit" class="btn btn-primary">Save Result</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- COMPARE 2 MODAL -->
+  <div id="modal-compare" class="modal-backdrop hidden">
+    <div class="modal modal-wide">
+      <div class="row-between" style="margin-bottom:14px;">
+        <h2 style="margin:0;font-size:20px;">Side-by-Side Visual Compare</h2>
+        <button class="btn btn-sm" id="btn-close-compare">✕</button>
+      </div>
+      <div id="compare-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;"></div>
+    </div>
+  </div>
+
+  <!-- GEMINI BOOST (ZERO-API ROUND-TRIP) MODAL -->
+  <div id="modal-gemini" class="modal-backdrop hidden">
+    <div class="modal modal-wide">
+      <div class="row-between" style="margin-bottom:14px;">
+        <h2 style="margin:0;font-size:20px;">Gemini Boost (Optional · Zero API Key)</h2>
+        <button class="btn btn-sm" id="btn-close-gemini">✕</button>
+      </div>
+      <p style="color:var(--text-muted);margin-top:0;">
+        StylePilot runs 100% standalone without Gemini. When you want a taste check-in, export your DB Digest + Contact Sheet to Gemini, then paste Gemini's JSON direction back here.
+      </p>
+      <div class="card-raised form-grid" style="margin-bottom:16px;">
+        <strong>Step 1 — Export to Gemini</strong>
+        <div class="row" style="flex-wrap:wrap;">
+          <button class="btn btn-primary" id="btn-copy-gemini-digest">Copy DB Digest Prompt</button>
+          <button class="btn" id="btn-download-contact-sheet">Download Contact Sheet PNG</button>
+        </div>
+      </div>
+      <div class="card-raised form-grid">
+        <strong>Step 2 — Apply Gemini Direction</strong>
+        <textarea id="gemini-direction-input" class="textarea mono" rows="7" placeholder="Paste Gemini's response containing the ```json ... ``` StylePilot Direction block..."></textarea>
+        <div class="row" style="justify-content:flex-end;">
+          <button class="btn btn-primary" id="btn-apply-gemini-direction">Apply Direction &amp; Load Prompts</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  
+  <!-- GOOGLE DRIVE SYNC MODAL -->
+  <div id="modal-drive-sync" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="row-between" style="margin-bottom:14px;">
+        <h2 style="margin:0;font-size:20px;">Google Drive Sync</h2>
+        <button class="btn btn-sm" id="btn-close-drive-sync">✕</button>
+      </div>
+      <p style="color:var(--text-muted);margin-top:0;">
+        Lightweight Sync (440px thumbnails + all metadata). Full-resolution originals stay on your Desktop.
+      </p>
+      <div class="form-grid">
+        <div>
+          <label class="label" for="drive-client-id">Google OAuth Client ID (Web application)</label>
+          <input id="drive-client-id" class="input mono" placeholder="1234567890-xxxx.apps.googleusercontent.com" />
+        </div>
+        <div class="card-raised" style="font-size:13px;color:var(--text-muted);">
+          <strong>Redirect URI for Google Cloud Console:</strong>
+          <div id="drive-redirect-uri" class="mono" style="margin-top:4px;word-break:break-all;color:var(--pale-lavender);"></div>
+        </div>
+        <div id="drive-last-sync" style="font-size:14px;color:var(--text-muted);">Last synced: Never</div>
+        <div class="row" style="flex-wrap:wrap;">
+          <button class="btn btn-primary" id="btn-drive-merge">Smart Merge Sync</button>
+          <button class="btn" id="btn-drive-push">Push Local → Drive</button>
+          <button class="btn" id="btn-drive-pull">Pull Drive → Local</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  
+  <!-- SCAN OPEN TABS MODAL -->
+  <div id="modal-tab-scan" class="modal-backdrop hidden">
+    <div class="modal modal-wide">
+      <div class="row-between" style="margin-bottom:14px;">
+        <h2 style="margin:0;font-size:20px;">Scan Open Midjourney Tabs</h2>
+        <button class="btn btn-sm" id="btn-close-tab-scan">✕</button>
+      </div>
+      <p style="color:var(--text-muted);margin-top:0;">
+        Detected open Midjourney detail, style, personalization, and moodboard tabs. Duplicates are automatically unchecked.
+      </p>
+      <div id="tab-scan-list" style="display:grid;gap:10px;max-height:55vh;overflow-y:auto;margin-bottom:14px;"></div>
+      <div class="row-between">
+        <span id="tab-scan-summary" style="color:var(--text-muted);font-size:14px;"></span>
+        <button class="btn btn-primary" id="btn-import-scanned">Import Selected</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BACKUP MODAL -->
+  <div id="modal-backup" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="row-between" style="margin-bottom:14px;">
+        <h2 style="margin:0;font-size:20px;">Backup &amp; Restore</h2>
+        <button class="btn btn-sm" id="btn-close-backup">✕</button>
+      </div>
+      <p style="color:var(--text-muted);">
+        Export your entire local database (all images, styles, moodboards, profiles, vault sets, queue, and results) as a versioned JSON file.
+      </p>
+      <div class="row" style="margin-bottom:16px;">
+        <button class="btn btn-primary" id="btn-export-json">Export Full JSON Backup</button>
+      </div>
+      <div class="card-raised form-grid">
+        <label class="label" for="backup-file-input">Restore from JSON Backup</label>
+        <input type="file" id="backup-file-input" accept="application/json" class="input" />
+        <div class="row">
+          <button class="btn" id="btn-import-merge">Merge into Library</button>
+          <button class="btn btn-danger" id="btn-import-replace">Replace Entire Library</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="app.js"></script>
+</body>
+</html>
